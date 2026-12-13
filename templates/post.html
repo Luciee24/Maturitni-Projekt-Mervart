@@ -17,41 +17,21 @@
 <h3>Příspěvky:</h3>
 
 <ul>
+
     {% for text in prispevky %}
         <li>
-
             <small style="color: gray;">Napsal: <strong>{{ text.autor }}</strong></small>
             <br>
-            
-            {{ text.text }}
+            <a href="{{ url_for('detail_prispevku', id=text.id) }}">{{ text.text }}</a>
 
-            <form method="POST">
-                <input type="hidden" name="smazani_id" value="{{ text.id }}"> 
-                <button type="submit">Smazat</button>  
-            </form>
+            {% if session.get('username') == text.autor %}
+                <form action="{{ url_for('smazat_prispevek', id=text.id) }}" method="POST">
+                    <button type="submit">Smazat</button>
+                </form>
+            {% endif %}
         </li>
-
-
-        <ul >
-            {% for komentar in text.komentare %}
-            <li>
-                <small style="color: gray;">Napsal: <strong>{{ komentar.autor }}</strong></small>
-                <br>
-
-                {{ komentar.text }}
-
-            </li>
-            {% endfor %}
-            
-        </ul>
-
-        <form method="POST">
-                <input type="hidden" name="prispevek_id" value="{{ text.id }}">
-                <input type="text" name="komentar_id">
-                <button type="submit">Okomentovat</button>
-        </form>
-
     {% endfor %}
+    
 </ul>
 
 <a href="{{url_for('home')}}">Jít zpět?</a>
