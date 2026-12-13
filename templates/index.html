@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hlavní stránka</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
 </head>
 <body>
    <!-- <img  src="static/uploads/d98578911b8d277752fe50d7f458e582.png" alt="kitty" style="position: absolute; top: 20px; left: 650px; width: 600px;" > -->
@@ -16,16 +17,29 @@
             </li>
         {% endfor %}
     </ul>
-    
-     <a href="{{ url_for('login') }}">Přihlášení zde</a><br>
-     <a href="{{ url_for('register') }}">Registrace zde</a><br>
-     <a href="{{ url_for('logout') }}">Odhlášení zde</a><br>
-
+    <style>
+    div {
+        position:absolute;
+        top: 20px;
+        right: 20px;
+    }
+    div a,
+    div span {
+        margin-left: 50px;
+        font-size: 25px;
+        }
+    </style>
+    <div>
+     <a style="font-size: 25px;" href="{{ url_for('register') }}">Registrace zde</a>
+     <a style="font-size: 25px;" href="{{ url_for('login') }}">Přihlášení zde</a>
+     <a style="font-size: 25px;" href="{{ url_for('logout') }}">Odhlášení zde</a>
      {% if session.get('username') %}
         <span>Přihlášen jako: <strong>{{ session.get('username') }}</strong></span>
      {% else %}
         <span>Nejsi přihlášen!</span>
      {% endif %}
+    </div>
+     
 
 
 
