@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail příspěvku</title>
+</head>
+<body>
+
+    <small style="color: gray;">Napsal: <strong>{{ prispevek.autor }}</strong></small>
+    <h2>{{ prispevek.text }}</h2>
+
+    <hr>
+
+    <h3>Komentáře:</h3>
+    <ul>
+        {% for komentar in komentare %}
+            <li>
+                <small style="color: gray;">Napsal: <strong>{{ komentar.autor }}</strong></small>
+                <br>
+                {{ komentar.text }}
+
+                {% if session.get('username') == komentar.autor %}
+                <form action="{{ url_for('smazat_komentar', komentar_id=komentar.id) }}" method="POST" style="display:inline;">
+                    <button type="submit">Smazat</button>
+                </form>
+            {% endif %}
+                <br>
+                <button type="button" onclick="odpovedet('{{ komentar.autor }}')">Odpovědět</button>
+            </li>
+        {% endfor %}
+    </ul>
+
+    <form method="POST">
+        <input type="text" id="komentar-input" name="text_komentare" placeholder="Napiš komentář...">
+        <button type="submit">Okomentovat</button>
+    </form>
+
+    <script>
+    function odpovedet(jmeno) {
+        const input = document.getElementById("komentar-input");
+        const prefix = "@" + jmeno + " ";
+
+        if (!input.value.startsWith(prefix)) {
+            input.value = prefix + input.value;
+        }
+
+        input.focus();
+}
+</script>
+
+    <br>
+    <a href="{{ url_for('ukaz_tema', jazyk=prispevek.jazyk) }}">Zpět</a>
+
+</body>
+</html>
