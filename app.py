@@ -12,7 +12,8 @@ kurzor.execute('''
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         jazyk TEXT,
         text TEXT,
-        autor TEXT
+        autor TEXT,
+        rodic_id INTEGER
     )
 ''')
 
@@ -44,11 +45,11 @@ def get_db_connection():
 @app.route("/home")
 def home():
 
-    temata = ["Python", "Java Script", "Type Script", "C#", "C++"]
+    temata = ["Python", "Java Script", "Type Script", "C#", "C++" ""]
 
     return render_template("index.html", temata=temata)
 
-# ODESLÁNÍ/SMAZÁNÍ PŘÍSPĚVKU (PŘES SQLITE DATABÁZI)
+# ODESLÁNÍ/SMAZÁNÍ PŘÍSPĚVKU
 
 @app.route("/tema/<jazyk>", methods=["GET", "POST"])
 def ukaz_tema(jazyk):
@@ -74,8 +75,10 @@ def ukaz_tema(jazyk):
             conn.execute('INSERT INTO PRISPEVKY (jazyk, text, autor) VALUES (?, ?, ?)', (jazyk, komentovat, autor))
             conn.commit()
 
-    nactene_prispevky = conn.execute('SELECT * FROM prispevky WHERE jazyk = ?', (jazyk,)).fetchall()
-    conn.close()
+    nactene_prispevky = conn.execute(
+        'SELECT * FROM prispevky WHERE jazyk = ? AND rodic_id IS NULL',
+        (jazyk,)
+    ).fetchall()
 
     return render_template("post.html", nazev=jazyk, prispevky=nactene_prispevky)
 
@@ -109,7 +112,7 @@ def register():
     return render_template("register.html")
 
 
-# CESTY
+# LOGIN
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -129,10 +132,78 @@ def login():
 
     return render_template("login.html")
 
+# LOGOUT
+
 @app.route("/logout")
 def logout():
     session.pop('username', None)
     return redirect('/home')
+
+# OMEZENÍ MAZÁNÍ JEN PRO AUTORA
+
+@app.route("/smazat/<int:id>", methods=["POST"])
+def smazat_prispevek(id):
+    conn = sqlite3.connect('databaze.db')
+    conn.row_factory = sqlite3.Row
+
+    prispevek = conn.execute('SELECT * FROM prispevky WHERE id = ?', (id,)).fetchone()
+
+    if prispevek and prispevek['autor'] == session.get('username'):
+        conn.execute('DELETE FROM prispevky WHERE id = ?', (id,))
+        conn.commit()
+        
+    jazyk_prispevku = prispevek['jazyk'] if prispevek else 'home'
+    conn.close()
+    
+    return redirect(url_for('ukaz_tema', jazyk=jazyk_prispevku))
+
+# JEDNOTLIVÉ PŘÍSPĚVKY
+        
+@app.route("/prispevek/<int:id>", methods=["GET", "POST"])
+def detail_prispevku(id):
+    conn = get_db_connection()
+    prispevek = conn.execute('SELECT * FROM prispevky WHERE id = ?', (id,)).fetchone()
+
+    if not prispevek:
+        conn.close()
+        return redirect(url_for('home'))
+    
+    if request.method == "POST":
+        text_komentare = request.form.get("text_komentare", "").strip()
+        autor = session.get('username', 'Anonym')
+
+        if text_komentare:
+            conn.execute(
+                'INSERT INTO prispevky (jazyk, text, autor, rodic_id) VALUES (?, ?, ?, ?)',
+                (prispevek['jazyk'], text_komentare, autor, id)
+            )
+            conn.commit()
+
+    komentare = conn.execute('SELECT * FROM prispevky WHERE rodic_id = ?', (id,)).fetchall()
+    conn.close()
+
+    return render_template("prispevek.html", prispevek=prispevek, komentare=komentare)
+
+@app.route("/smazat_komentar/<int:komentar_id>", methods=["POST"])
+def smazat_komentar(komentar_id):
+    conn = get_db_connection()
+    komentar = conn.execute(
+        'SELECT * FROM prispevky WHERE id = ? AND rodic_id IS NOT NULL',
+        (komentar_id,)
+    ).fetchone()
+
+    if not komentar:
+        conn.close()
+        return redirect(url_for('home'))
+
+    rodic_id = komentar['rodic_id']
+
+    if komentar['autor'] == session.get('username'):
+        conn.execute('DELETE FROM prispevky WHERE id = ?', (komentar_id,))
+        conn.commit()
+
+    conn.close()
+    return redirect(url_for('detail_prispevku', id=rodic_id))
 
 if __name__ == "__main__":
     app.run(debug=True)
